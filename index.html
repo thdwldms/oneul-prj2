@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘수거 — 개선 프로토타입</title>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ====== RESET & VARIABLES ====== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --brand:#FF5626;--brand-dark:#e04416;--brand-light:#fff3ef;--brand-mid:#ffd5c5;
+  --green:#22c55e;--green-light:#dcfce7;
+  --yellow:#f59e0b;--yellow-light:#fef3c7;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;
+  --gray-400:#9ca3af;--gray-500:#6b7280;--gray-600:#4b5563;--gray-700:#374151;--gray-900:#111827;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.07);--shadow-md:0 4px 20px rgba(0,0,0,.10);
+  --shadow-lg:0 8px 40px rgba(0,0,0,.14);--shadow-brand:0 6px 24px rgba(255,86,38,.30);
+  --nav-h:64px;--radius:16px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Pretendard',-apple-system,sans-serif;background:#fff;color:var(--gray-900);overflow-x:hidden}
+button,input{font-family:inherit}
+a{text-decoration:none;color:inherit}
+img{display:block}
+
+/* ====== LAYOUT ====== */
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* ====== NAV ====== */
+nav{
+  position:fixed;top:0;left:0;right:0;height:var(--nav-h);
+  background:rgba(255,255,255,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--gray-100);z-index:1000;
+  display:flex;align-items:center;
+}
+.nav-inner{
+  max-width:1200px;width:100%;margin:0 auto;padding:0 24px;
+  display:flex;align-items:center;gap:32px;
+}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo-circle{
+  width:36px;height:36px;border-radius:50%;background:var(--brand);
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;
+}
+.logo-text{font-size:17px;font-weight:800;color:var(--gray-900)}
+.nav-links{display:flex;gap:4px;margin-left:8px}
+.nav-link{
+  padding:8px 14px;border-radius:10px;font-size:14px;font-weight:600;
+  color:var(--gray-500);cursor:pointer;transition:all .15s;border:none;background:none;
+}
+.nav-link:hover{background:var(--gray-100);color:var(--gray-900)}
+.nav-link.active{background:var(--brand-light);color:var(--brand)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.nav-btn{
+  padding:9px 18px;border-radius:10px;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .15s;border:none;
+}
+.nav-btn-outline{background:transparent;color:var(--gray-600);border:1.5px solid var(--gray-200)}
+.nav-btn-outline:hover{border-color:var(--gray-400);color:var(--gray-900)}
+.nav-btn-brand{background:var(--brand);color:#fff;box-shadow:var(--shadow-brand)}
+.nav-btn-brand:hover{background:var(--brand-dark)}
+
+/* ====== PAGE SYSTEM ====== */
+.page{display:none;padding-top:var(--nav-h);min-height:100vh;animation:fadeIn .28s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ====== HERO (HOME) ====== */
+.hero{
+  background:linear-gradient(135deg,#fff 0%,#fff8f5 50%,#fff3ef 100%);
+  padding:80px 0 100px;overflow:hidden;position:relative;
+}
+.hero::before{
+  content:'';position:absolute;right:-200px;top:-100px;
+  width:700px;height:700px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,86,38,.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-inner{
+  max-width:1200px;margin:0 auto;padding:0 24px;
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:60px;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--brand-light);color:var(--brand);
+  padding:8px 16px;border-radius:20px;font-size:13px;font-weight:700;
+  margin-bottom:24px;border:1px solid var(--brand-mid);
+}
+.hero-badge-dot{width:8px;height:8px;border-radius:50%;background:var(--brand);animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.7}}
+.hero-title{font-size:52px;font-weight:900;line-height:1.15;letter-spacing:-1.5px;margin-bottom:20px}
+.hero-title span{color:var(--brand)}
+.hero-sub{font-size:17px;color:var(--gray-500);line-height:1.7;margin-bottom:36px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn{
+  padding:14px 28px;border-radius:12px;font-size:15px;font-weight:700;
+  cursor:pointer;transition:all .18s;border:none;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-brand{background:var(--brand);color:#fff;box-shadow:var(--shadow-brand)}
+.btn-brand:hover{background:var(--brand-dark);transform:translateY(-2px);box-shadow:0 8px 30px rgba(255,86,38,.4)}
+.btn-outline{background:#fff;color:var(--gray-700);border:2px solid var(--gray-200)}
+.btn-outline:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-2px)}
+.hero-stats{display:flex;gap:24px;margin-top:40px;padding-top:40px;border-top:1px solid var(--gray-200)}
+.stat-item{text-align:left}
+.stat-num{font-size:26px;font-weight:900;color:var(--gray-900)}
+.stat-label{font-size:12px;color:var(--gray-400);margin-top:3px;font-weight:500}
+
+/* 폰 목업 */
+.hero-visual{display:flex;justify-content:center;position:relative}
+.phone-mockup{
+  width:260px;background:#111;border-radius:40px;padding:12px;
+  box-shadow:0 30px 80px rgba(0,0,0,.35),0 0 0 8px #222;
+  position:relative;
+}
+.phone-screen{
+  background:#fff;border-radius:30px;overflow:hidden;
+  height:520px;display:flex;flex-direction:column;
+}
+.mock-status{
+  padding:10px 18px 6px;display:flex;justify-content:space-between;align-items:center;
+  background:#fff;
+}
+.mock-time{font-size:13px;font-weight:700}
+.mock-icons{font-size:11px;color:var(--gray-500)}
+.mock-content{flex:1;overflow:hidden;position:relative}
+
+/* 홈 화면 목업 */
+.mock-home{padding:16px;display:flex;flex-direction:column;gap:12px}
+.mock-greeting{font-size:13px;color:var(--gray-500)}
+.mock-greeting strong{color:var(--gray-900);font-size:15px;display:block;margin-top:2px}
+.mock-card{
+  background:linear-gradient(135deg,var(--brand) 0%,#ff8c5a 100%);
+  border-radius:16px;padding:16px;color:#fff;
+}
+.mock-card-label{font-size:11px;opacity:.8;margin-bottom:6px}
+.mock-card-title{font-size:16px;font-weight:800;line-height:1.3}
+.mock-card-btn{
+  display:inline-block;background:rgba(255,255,255,.25);
+  color:#fff;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;
+  margin-top:10px;
+}
+.mock-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mock-quick-item{
+  background:var(--gray-50);border-radius:12px;padding:12px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.mock-quick-icon{font-size:20px}
+.mock-quick-text{font-size:11px;font-weight:700;color:var(--gray-700)}
+
+/* ====== SECTION 공통 ====== */
+.section{padding:80px 0}
+.section-header{text-align:center;margin-bottom:56px}
+.section-eyebrow{
+  display:inline-block;
+  background:var(--brand-light);color:var(--brand);
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;
+  margin-bottom:16px;
+}
+.section-title{font-size:38px;font-weight:900;letter-spacing:-1px;line-height:1.25}
+.section-sub{font-size:16px;color:var(--gray-500);margin-top:12px;line-height:1.7}
+
+/* 문제점 카드 */
+.problem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.problem-card{
+  padding:28px;border-radius:20px;border:1.5px solid;
+  transition:transform .2s,box-shadow .2s;cursor:pointer;
+}
+.problem-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg)}
+.problem-card-1{background:#fff5f5;border-color:#fecdd3}
+.problem-card-2{background:#fffbeb;border-color:#fde68a}
+.problem-card-3{background:#f0fdf4;border-color:#bbf7d0}
+.problem-percent{font-size:40px;font-weight:900;margin-bottom:8px}
+.problem-card-1 .problem-percent{color:#dc2626}
+.problem-card-2 .problem-percent{color:#d97706}
+.problem-card-3 .problem-percent{color:#16a34a}
+.problem-title{font-size:16px;font-weight:800;color:var(--gray-900);margin-bottom:8px}
+.problem-desc{font-size:13px;color:var(--gray-500);line-height:1.7}
+
+/* 개선안 카드 */
+.solution-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.solution-card{
+  border-radius:20px;overflow:hidden;cursor:pointer;
+  border:1.5px solid var(--gray-200);transition:all .2s;
+  position:relative;
+}
+.solution-card:hover{border-color:var(--brand);box-shadow:var(--shadow-brand);transform:translateY(-4px)}
+.solution-card-header{
+  padding:24px 28px 20px;
+  background:linear-gradient(135deg,var(--brand-light),#fff);
+}
+.solution-number{
+  display:inline-block;
+  width:32px;height:32px;border-radius:50%;background:var(--brand);
+  color:#fff;font-size:14px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;
+  margin-bottom:12px;
+}
+.solution-title{font-size:20px;font-weight:800;line-height:1.3;color:var(--gray-900)}
+.solution-sub{font-size:13px;color:var(--gray-500);margin-top:6px;line-height:1.6}
+.solution-card-body{padding:20px 28px 24px;background:#fff}
+.solution-features{display:flex;flex-direction:column;gap:10px}
+.solution-feature{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--gray-50);border-radius:10px;
+  font-size:13px;color:var(--gray-700);font-weight:500;
+}
+.solution-feature-icon{font-size:16px;flex-shrink:0}
+.solution-cta{
+  position:absolute;bottom:20px;right:24px;
+  background:var(--brand);color:#fff;
+  padding:10px 18px;border-radius:10px;font-size:13px;font-weight:700;
+  border:none;cursor:pointer;transition:all .15s;
+}
+.solution-cta:hover{background:var(--brand-dark)}
+
+/* ====== PAGE: 서비스 지역 ====== */
+.map-page{padding:40px 0 80px}
+.map-layout{display:grid;grid-template-columns:420px 1fr;gap:32px;align-items:start}
+
+/* 검색 패널 */
+.search-panel{
+  background:#fff;border:1.5px solid var(--gray-200);
+  border-radius:20px;padding:24px;position:sticky;top:84px;
+  box-shadow:var(--shadow-md);
+}
+.panel-title{font-size:18px;font-weight:800;color:var(--gray-900);margin-bottom:6px}
+.panel-sub{font-size:13px;color:var(--gray-400);margin-bottom:20px}
+.search-row{display:flex;gap:8px;margin-bottom:16px}
+.search-input{
+  flex:1;padding:13px 16px;border:2px solid var(--gray-200);border-radius:12px;
+  font-size:14px;color:var(--gray-900);outline:none;transition:border-color .2s;
+}
+.search-input:focus{border-color:var(--brand)}
+.search-input::placeholder{color:var(--gray-300)}
+.search-btn{
+  padding:13px 20px;background:var(--brand);color:#fff;border:none;
+  border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;
+  white-space:nowrap;transition:background .15s;
+}
+.search-btn:hover{background:var(--brand-dark)}
+
+/* 결과 카드 */
+.result-box{border-radius:14px;padding:16px;margin-bottom:16px;border:1.5px solid;display:none}
+.result-box.show{display:block;animation:fadeIn .3s ease}
+.result-ok{background:var(--green-light);border-color:var(--green)}
+.result-no{background:var(--brand-light);border-color:var(--brand)}
+.result-partial{background:var(--yellow-light);border-color:var(--yellow)}
+.result-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.result-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.result-icon-ok{background:var(--green)}
+.result-icon-no{background:var(--brand)}
+.result-icon-partial{background:var(--yellow)}
+.result-name{font-size:15px;font-weight:800;color:var(--gray-900)}
+.result-status{font-size:12px;margin-top:2px}
+.result-status-ok{color:var(--green)}
+.result-status-no{color:var(--brand)}
+.result-status-partial{color:var(--yellow)}
+
+/* 인근 지역 */
+.nearby-title{font-size:13px;font-weight:700;color:var(--gray-600);margin:12px 0 8px}
+.nearby-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  padding:7px 13px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1.5px solid;transition:all .15s;
+}
+.chip-brand{background:var(--brand-light);color:var(--brand);border-color:var(--brand-mid)}
+.chip-brand:hover{background:var(--brand);color:#fff}
+
+/* 수요 요청 */
+.demand-box{
+  background:var(--gray-900);border-radius:16px;padding:18px;
+  display:flex;align-items:center;gap:14px;margin-bottom:16px;
+}
+.demand-left{flex:1}
+.demand-title{font-size:14px;font-weight:700;color:#fff}
+.demand-desc{font-size:12px;color:var(--gray-400);margin-top:3px}
+.demand-count{color:var(--brand);font-weight:800}
+.demand-btn{
+  padding:10px 16px;background:var(--brand);color:#fff;
+  border:none;border-radius:10px;font-size:13px;font-weight:700;
+  cursor:pointer;white-space:nowrap;transition:all .15s;flex-shrink:0;
+}
+.demand-btn:hover{background:var(--brand-dark)}
+.demand-btn:active{transform:scale(.96)}
+
+/* 지역 검색 목록 */
+.region-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.region-tab{
+  padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;
+  background:var(--gray-100);color:var(--gray-600);border:none;cursor:pointer;transition:all .15s;
+}
+.region-tab:hover,.region-tab.active{background:var(--brand);color:#fff}
+
+.city-accordion{border:1.5px solid var(--gray-200);border-radius:14px;overflow:hidden}
+.city-item{border-bottom:1px solid var(--gray-100)}
+.city-item:last-child{border-bottom:none}
+.city-header{
+  padding:14px 16px;display:flex;justify-content:space-between;align-items:center;
+  cursor:pointer;transition:background .15s;
+}
+.city-header:hover{background:var(--gray-50)}
+.city-name{font-size:14px;font-weight:700;color:var(--gray-900)}
+.city-badge{
+  padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-right:8px;
+}
+.city-full{background:var(--brand-light);color:var(--brand)}
+.city-partial{background:var(--yellow-light);color:var(--yellow)}
+.city-toggle{font-size:12px;color:var(--gray-400);transition:transform .2s}
+.city-item.open .city-toggle{transform:rotate(180deg)}
+.city-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.city-item.open .city-body{max-height:600px}
+.city-content{padding:0 16px 14px}
+.district-row{margin-bottom:10px}
+.district-name{font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:4px}
+.dong-list{font-size:12px;color:var(--gray-500);line-height:1.9}
+
+/* 지도 패널 */
+.map-panel{position:sticky;top:84px}
+.map-container{
+  background:linear-gradient(160deg,#e8f5f0 0%,#d5ebe3 100%);
+  border-radius:20px;overflow:hidden;border:1.5px solid var(--gray-200);
+  position:relative;height:600px;
+}
+.map-svg-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.region-path{transition:fill .2s,filter .2s;cursor:pointer}
+.region-path:hover{filter:brightness(.88);stroke:#fff;stroke-width:1}
+.region-full{fill:var(--brand)}
+.region-partial{fill:#ffcfb5}
+.region-none{fill:#e5e7eb}
+.region-highlight{fill:#FFD700;filter:drop-shadow(0 0 8px rgba(255,215,0,.8))!important}
+.region-label{font-family:'Pretendard',sans-serif;pointer-events:none}
+.map-legend{
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+  background:rgba(255,255,255,.95);backdrop-filter:blur(8px);
+  border-radius:12px;padding:10px 18px;display:flex;gap:16px;
+  box-shadow:var(--shadow-sm);border:1px solid var(--gray-200);white-space:nowrap;
+}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--gray-600)}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.legend-full{background:var(--brand)}
+.legend-partial{background:#ffcfb5;border:1.5px solid var(--brand)}
+.legend-none{background:#e5e7eb;border:1px solid var(--gray-300)}
+
+/* 지도 툴팁 */
+.map-tooltip{
+  position:absolute;background:rgba(17,24,39,.92);color:#fff;
+  padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;
+  pointer-events:none;opacity:0;transition:opacity .15s;z-index:100;
+  white-space:nowrap;
+}
+.map-tooltip.show{opacity:1}
+
+/* ====== PAGE: 수거 추적 ====== */
+.tracker-page{padding:40px 0 80px}
+.tracker-layout{display:grid;grid-template-columns:1fr 420px;gap:32px;align-items:start}
+
+/* 추적 지도 */
+.track-map{
+  background:linear-gradient(160deg,#e4f0ea 0%,#cce4d6 60%,#c0dece 100%);
+  border-radius:20px;overflow:hidden;border:1.5px solid var(--gray-200);
+  height:460px;position:relative;
+}
+.road{position:absolute;background:rgba(255,255,255,.65);border-radius:3px}
+.road-h{height:5px;left:0;right:0}
+.road-v{width:5px;top:0;bottom:0}
+
+/* 경로 SVG */
+.route-svg{position:absolute;top:0;left:0;width:100%;height:100%}
+.route-done{stroke:var(--brand);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.route-todo{stroke:#d1d5db;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10,8}
+
+/* 마커 */
+.mk{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;z-index:10}
+.mk-pin{
+  width:42px;height:42px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+.mk-inner{transform:rotate(45deg);font-size:18px}
+.mk-home{background:var(--brand)}
+.mk-dest{background:var(--green)}
+.mk-truck{background:#111;animation:truckPulse 1.8s ease infinite}
+@keyframes truckPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,0,0,.35)}50%{box-shadow:0 0 0 12px rgba(0,0,0,0)}}
+.mk-label{background:#fff;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;color:var(--gray-700);box-shadow:var(--shadow-sm);white-space:nowrap}
+
+.eta-card{
+  position:absolute;top:16px;left:16px;background:#fff;
+  border-radius:16px;padding:14px 18px;box-shadow:var(--shadow-md);z-index:20;
+  min-width:140px;
+}
+.eta-label{font-size:11px;color:var(--gray-400);font-weight:600}
+.eta-time{font-size:28px;font-weight:900;color:var(--brand);line-height:1.1}
+.eta-sub{font-size:11px;color:var(--gray-400);margin-top:2px}
+
+.live-pill{
+  position:absolute;top:16px;right:16px;background:var(--brand);color:#fff;
+  padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;z-index:20;
+  display:flex;align-items:center;gap:5px;
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:blink 1s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* 진행 단계 */
+.step-bar{
+  background:#fff;border-radius:20px;border:1.5px solid var(--gray-200);
+  padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow-sm);
+}
+.step-bar-title{font-size:14px;font-weight:700;color:var(--gray-500);margin-bottom:16px}
+.steps{display:flex;align-items:flex-start;position:relative}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:2}
+.step-circle{
+  width:32px;height:32px;border-radius:50%;border:2.5px solid;background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;
+  transition:all .3s;
+}
+.s-done{border-color:var(--brand);background:var(--brand);color:#fff}
+.s-active{border-color:var(--brand);color:var(--brand);animation:stepGlow 1.5s ease infinite}
+.s-wait{border-color:var(--gray-200);color:var(--gray-300)}
+@keyframes stepGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,86,38,.4)}50%{box-shadow:0 0 0 7px rgba(255,86,38,0)}}
+.step-connector{
+  position:absolute;top:14px;left:calc(50% + 16px);z-index:1;
+  width:calc(100% - 32px);height:2.5px;
+}
+.sc-done{background:var(--brand)}
+.sc-wait{background:var(--gray-200)}
+.step-label{font-size:10px;font-weight:600;color:var(--gray-400);text-align:center;line-height:1.3}
+.step-label.done{color:var(--gray-600)}
+.step-label.active-label{color:var(--brand)}
+
+/* 수거원 카드 */
+.collector-card{
+  background:var(--gray-900);border-radius:20px;padding:18px 20px;
+  display:flex;align-items:center;gap:14px;margin-bottom:20px;
+}
+.collector-avatar{
+  width:48px;height:48px;border-radius:50%;
+  background:linear-gradient(135deg,var(--brand),#ff8c5a);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  border:2px solid rgba(255,255,255,.2);flex-shrink:0;
+}
+.collector-info{flex:1}
+.collector-name{font-size:16px;font-weight:800;color:#fff}
+.collector-meta{font-size:12px;color:var(--gray-400);margin-top:3px}
+.collector-rating{font-size:15px;font-weight:800;color:#FFD700;flex-shrink:0}
+.call-btn{
+  width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.1);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:background .15s;
+}
+.call-btn:hover{background:rgba(255,255,255,.2)}
+
+/* 수거 정보 */
+.info-card{
+  background:#fff;border-radius:20px;border:1.5px solid var(--gray-200);
+  padding:20px 24px;margin-bottom:20px;box-shadow:var(--shadow-sm);
+}
+.info-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.info-card-title{font-size:15px;font-weight:800;color:var(--gray-900)}
+.badge{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.badge-green{background:var(--green-light);color:var(--green)}
+.badge-brand{background:var(--brand-light);color:var(--brand)}
+.info-rows{display:flex;flex-direction:column;gap:10px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray-100)}
+.info-row:last-child{border-bottom:none}
+.ir-label{font-size:13px;color:var(--gray-400)}
+.ir-value{font-size:13px;font-weight:700;color:var(--gray-700)}
+.ir-brand{color:var(--brand)!important}
+
+/* 사진 인증 */
+.photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.photo-card{
+  aspect-ratio:1;border-radius:14px;border:1.5px solid var(--gray-200);
+  overflow:hidden;position:relative;background:var(--gray-50);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;
+}
+.photo-card.taken{background:#1a1a2e}
+.photo-icon{font-size:32px}
+.photo-label{font-size:11px;color:var(--gray-400);font-weight:600;text-align:center;line-height:1.4}
+.photo-tag{
+  position:absolute;bottom:8px;left:8px;
+  background:rgba(0,0,0,.6);color:#fff;padding:3px 8px;
+  border-radius:6px;font-size:10px;font-weight:600;
+}
+.photo-check{
+  position:absolute;top:8px;right:8px;
+  width:24px;height:24px;border-radius:50%;background:var(--green);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;font-weight:800;
+}
+
+/* 이의제기 */
+.action-row{display:flex;gap:10px;margin-top:20px}
+.action-btn{
+  flex:1;padding:14px;border-radius:14px;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .15s;border:1.5px solid;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.action-outline{background:#fff;color:var(--gray-700);border-color:var(--gray-200)}
+.action-outline:hover{border-color:var(--gray-400);background:var(--gray-50)}
+.action-solid{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:var(--shadow-brand)}
+.action-solid:hover{background:var(--brand-dark)}
+
+/* ====== 모달 ====== */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;
+  display:none;align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.show{display:flex;animation:fadeIn .2s ease}
+.modal{
+  background:#fff;border-radius:24px;padding:32px;max-width:480px;width:100%;
+  box-shadow:var(--shadow-lg);animation:slideUp .25s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-title{font-size:20px;font-weight:800;color:var(--gray-900)}
+.modal-close{
+  width:36px;height:36px;border-radius:50%;background:var(--gray-100);
+  border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.modal-close:hover{background:var(--gray-200)}
+.modal-body{font-size:15px;color:var(--gray-600);line-height:1.7}
+.modal-success{text-align:center;padding:16px 0}
+.modal-success-icon{font-size:56px;margin-bottom:16px}
+.modal-success-title{font-size:22px;font-weight:900;color:var(--gray-900);margin-bottom:8px}
+.modal-success-desc{font-size:14px;color:var(--gray-500);line-height:1.7}
+.modal-success-count{
+  margin-top:20px;padding:14px;background:var(--brand-light);border-radius:14px;
+  font-size:14px;font-weight:700;color:var(--brand);
+}
+.modal-actions{display:flex;gap:10px;margin-top:24px}
+.modal-btn{
+  flex:1;padding:14px;border-radius:12px;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .15s;border:none;
+}
+.modal-btn-gray{background:var(--gray-100);color:var(--gray-700)}
+.modal-btn-gray:hover{background:var(--gray-200)}
+.modal-btn-brand{background:var(--brand);color:#fff;box-shadow:var(--shadow-brand)}
+.modal-btn-brand:hover{background:var(--brand-dark)}
+
+/* 신고 폼 */
+.form-group{margin-bottom:14px}
+.form-label{font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:6px;display:block}
+.form-select,.form-textarea{
+  width:100%;padding:11px 14px;border:1.5px solid var(--gray-200);border-radius:10px;
+  font-size:14px;font-family:inherit;color:var(--gray-900);outline:none;
+  transition:border-color .2s;
+}
+.form-select:focus,.form-textarea:focus{border-color:var(--brand)}
+.form-textarea{resize:vertical;min-height:80px}
+
+/* ====== 알림 토스트 ====== */
+.toast{
+  position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--gray-900);color:#fff;padding:13px 24px;border-radius:12px;
+  font-size:14px;font-weight:600;z-index:3000;opacity:0;
+  transition:all .3s ease;pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ====== FOOTER ====== */
+footer{background:var(--gray-900);padding:40px 0;color:var(--gray-400)}
+.footer-inner{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px}
+.footer-logo{display:flex;align-items:center;gap:10px}
+.footer-logo-circle{width:32px;height:32px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;font-size:16px}
+.footer-logo-text{font-size:16px;font-weight:800;color:#fff}
+.footer-info{font-size:12px;line-height:2;color:var(--gray-500)}
+.footer-note{font-size:11px;color:var(--gray-600);text-align:right}
+
+/* ====== 반응형 ====== */
+@media(max-width:900px){
+  .hero-inner{grid-template-columns:1fr;gap:40px}
+  .hero-visual{display:none}
+  .problem-grid{grid-template-columns:1fr}
+  .solution-grid{grid-template-columns:1fr}
+  .map-layout,.tracker-layout{grid-template-columns:1fr}
+  .search-panel,.map-panel,.track-map{position:static}
+}
+</style>
+</head>
+<body>
+
+<!-- ====== NAV ====== -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo" onclick="navigate('home')">
+      <div class="logo-circle">♻️</div>
+      <span class="logo-text">오늘수거</span>
+    </div>
+    <div class="nav-links">
+      <button class="nav-link active" id="nl-home" onclick="navigate('home')">홈</button>
+      <button class="nav-link" id="nl-map" onclick="navigate('map')">서비스 지역</button>
+      <button class="nav-link" id="nl-track" onclick="navigate('track')">수거 추적</button>
+    </div>
+    <div class="nav-right">
+      <button class="nav-btn nav-btn-outline" onclick="showToast('로그인 페이지로 이동합니다')">로그인</button>
+      <button class="nav-btn nav-btn-brand" onclick="navigate('map')">지역 확인하기 →</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ====== PAGE: HOME ====== -->
+<div class="page active" id="page-home">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <div class="hero-badge">
+          <div class="hero-badge-dot"></div>
+          UX 개선 프로토타입 · 2025
+        </div>
+        <h1 class="hero-title">분리수거 없는<br>일상의 시작,<br><span>오늘수거</span></h1>
+        <p class="hero-sub">문 앞에 두고 수거 요청하면 끝.<br>더 넓은 지역에서, 더 투명하게.</p>
+        <div class="hero-actions">
+          <button class="btn btn-brand" onclick="navigate('map')">📍 내 지역 확인하기</button>
+          <button class="btn btn-outline" onclick="navigate('track')">🚛 수거 추적 보기</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item"><div class="stat-num">51만+</div><div class="stat-label">누적 회원 수</div></div>
+          <div class="stat-item"><div class="stat-num">165만+</div><div class="stat-label">누적 수거 횟수</div></div>
+          <div class="stat-item"><div class="stat-num">2천만+</div><div class="stat-label">재활용 일회용기</div></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="phone-mockup">
+          <div class="phone-screen">
+            <div class="mock-status">
+              <span class="mock-time">9:41</span>
+              <span class="mock-icons">●●● 5G 🔋</span>
+            </div>
+            <div class="mock-home">
+              <div class="mock-greeting">안녕하세요 👋<strong>오늘도 편하게 수거하세요</strong></div>
+              <div class="mock-card">
+                <div class="mock-card-label">오늘의 수거 현황</div>
+                <div class="mock-card-title">수거원이<br>이동 중입니다 🚛</div>
+                <div class="mock-card-btn">실시간 추적 →</div>
+              </div>
+              <div class="mock-quick">
+                <div class="mock-quick-item"><div class="mock-quick-icon">📍</div><div class="mock-quick-text">지역 검색</div></div>
+                <div class="mock-quick-item"><div class="mock-quick-icon">📦</div><div class="mock-quick-text">수거 신청</div></div>
+                <div class="mock-quick-item"><div class="mock-quick-icon">🗓️</div><div class="mock-quick-text">내역 보기</div></div>
+                <div class="mock-quick-item"><div class="mock-quick-icon">♻️</div><div class="mock-quick-text">재활용 현황</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 문제점 섹션 -->
+  <section class="section" style="background:var(--gray-50)">
+    <div class="wrap">
+      <div class="section-header">
+        <div class="section-eyebrow">리뷰 분석 결과</div>
+        <h2 class="section-title">사용자들이 불편해하는 3가지</h2>
+        <p class="section-sub">앱 리뷰 1,200건 분석 결과 발견한 핵심 문제점입니다</p>
+      </div>
+      <div class="problem-grid">
+        <div class="problem-card problem-card-1">
+          <div class="problem-percent">40%</div>
+          <div class="problem-title">서비스 지역 제한</div>
+          <div class="problem-desc">광고에서는 서비스를 소개하지만, 막상 신청하려고 하면 지역이 안 된다는 불만이 전체 부정 리뷰의 40%를 차지합니다. 미리 지역 확인이 쉽지 않다는 것이 핵심 문제입니다.</div>
+        </div>
+        <div class="problem-card problem-card-2">
+          <div class="problem-percent">28%</div>
+          <div class="problem-title">비용 관련 불만</div>
+          <div class="problem-desc">서비스 가격 대비 효용에 대한 의문, 추가 요금 발생 등 비용 투명성에 대한 불만이 두 번째로 높습니다. 가격 구조가 복잡하다는 피드백이 많습니다.</div>
+        </div>
+        <div class="problem-card problem-card-3">
+          <div class="problem-percent">18%</div>
+          <div class="problem-title">수거 과정 불신</div>
+          <div class="problem-desc">수거원이 지정된 곳이 아닌 아무 데나 쓰레기를 버린다는 제보, 실제로 수거가 됐는지 확인할 방법이 없다는 불안감 등 수거 경로에 대한 불신이 있습니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 개선안 섹션 -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-header">
+        <div class="section-eyebrow">우리의 제안</div>
+        <h2 class="section-title">이렇게 개선했습니다</h2>
+        <p class="section-sub">두 가지 핵심 기능을 직접 클릭해서 체험해보세요</p>
+      </div>
+      <div class="solution-grid">
+        <div class="solution-card" onclick="navigate('map')">
+          <div class="solution-card-header">
+            <div class="solution-number">1</div>
+            <div class="solution-title">스마트 서비스<br>지역 검색</div>
+            <div class="solution-sub">검색 한 번으로 내 동네 서비스 여부 즉시 확인</div>
+          </div>
+          <div class="solution-card-body">
+            <div class="solution-features">
+              <div class="solution-feature"><span class="solution-feature-icon">🔍</span> 동/읍/면 텍스트 검색</div>
+              <div class="solution-feature"><span class="solution-feature-icon">📍</span> 인근 서비스 가능 지역 안내</div>
+              <div class="solution-feature"><span class="solution-feature-icon">📣</span> 서비스 지역 확대 요청 버튼</div>
+              <div class="solution-feature"><span class="solution-feature-icon">📊</span> 수요 집계로 우선 확장 지역 파악</div>
+            </div>
+          </div>
+          <button class="solution-cta">체험하기 →</button>
+        </div>
+        <div class="solution-card" onclick="navigate('track')">
+          <div class="solution-card-header">
+            <div class="solution-number">2</div>
+            <div class="solution-title">실시간 수거<br>경로 추적</div>
+            <div class="solution-sub">배달 앱처럼 수거원의 이동 경로를 실시간으로 확인</div>
+          </div>
+          <div class="solution-card-body">
+            <div class="solution-features">
+              <div class="solution-feature"><span class="solution-feature-icon">🗺️</span> 수거원 실시간 위치 추적</div>
+              <div class="solution-feature"><span class="solution-feature-icon">📸</span> 수거 전/후 사진 자동 인증</div>
+              <div class="solution-feature"><span class="solution-feature-icon">♻️</span> 선별장 도착 및 처리 완료 알림</div>
+              <div class="solution-feature"><span class="solution-feature-icon">🚨</span> 문제 발생 시 즉시 신고 기능</div>
+            </div>
+          </div>
+          <button class="solution-cta">체험하기 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /page-home -->
+
+<!-- ====== PAGE: 서비스 지역 ====== -->
+<div class="page" id="page-map">
+  <div class="wrap map-page">
+    <div style="margin-bottom:28px">
+      <div class="section-eyebrow">개선된 기능 ①</div>
+      <h2 style="font-size:32px;font-weight:900;letter-spacing:-1px;margin-top:8px">서비스 지역 검색</h2>
+      <p style="font-size:15px;color:var(--gray-500);margin-top:8px">동/읍/면으로 검색하면 서비스 가능 여부를 즉시 확인할 수 있습니다</p>
+    </div>
+    <div class="map-layout">
+      <!-- 검색 패널 -->
+      <div class="search-panel">
+        <div class="panel-title">내 동네 검색</div>
+        <div class="panel-sub">동·읍·면 이름으로 검색하세요 (예: 망포동, 분당구)</div>
+        <div class="search-row">
+          <input class="search-input" id="mapSearch" type="text" placeholder="동/읍/면 입력..." oninput="liveSearch(this.value)">
+          <button class="search-btn" onclick="doSearch()">검색</button>
+        </div>
+
+        <!-- 결과 카드 (동적) -->
+        <div class="result-box" id="result-box"></div>
+
+        <!-- 인근 지역 (동적) -->
+        <div id="nearby-section"></div>
+
+        <!-- 수요 요청 카드 (미서비스 시 표시) -->
+        <div class="demand-box" id="demand-box" style="display:none">
+          <div class="demand-left">
+            <div class="demand-title">우리 동네도 원해요!</div>
+            <div class="demand-desc">현재 <span class="demand-count" id="demand-count">1,847</span>명이 요청 중</div>
+          </div>
+          <button class="demand-btn" onclick="openDemandModal()" id="demand-btn">서비스 요청하기 📣</button>
+        </div>
+
+        <!-- 탭 필터 -->
+        <div class="region-tabs" id="region-tabs">
+          <button class="region-tab active" onclick="filterRegion('all',this)">전체</button>
+          <button class="region-tab" onclick="filterRegion('full',this)">전 지역 가능</button>
+          <button class="region-tab" onclick="filterRegion('partial',this)">일부 가능</button>
+        </div>
+
+        <!-- 아코디언 목록 -->
+        <div class="city-accordion" id="city-accordion"></div>
+      </div>
+
+      <!-- 지도 패널 -->
+      <div class="map-panel">
+        <div class="map-container">
+          <div class="map-tooltip" id="map-tooltip"></div>
+          <div class="map-svg-wrap">
+            <svg id="region-svg" viewBox="0 0 500 420" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+              <!-- 서울 -->
+              <path id="rgn-seoul" class="region-path region-full"
+                d="M205,115 L222,102 L240,97 L258,100 L275,110 L286,126 L290,148 L284,170 L268,184 L248,192 L228,192 L210,184 L197,168 L192,148 L194,128 Z"
+                data-name="서울" data-type="full" onmouseenter="showTooltip(event,'서울','전 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('서울')"/>
+              <text class="region-label" x="241" y="150" text-anchor="middle" font-size="13" font-weight="800" fill="white">서울</text>
+
+              <!-- 의정부 -->
+              <path id="rgn-uijb" class="region-path region-full"
+                d="M258,78 L272,70 L286,74 L290,88 L280,97 L265,95 L256,88 Z"
+                data-name="의정부" data-type="full" onmouseenter="showTooltip(event,'의정부','전 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('의정부')"/>
+              <text class="region-label" x="273" y="87" text-anchor="middle" font-size="9" font-weight="700" fill="white">의정부</text>
+
+              <!-- 구리 -->
+              <path id="rgn-guri" class="region-path region-full"
+                d="M288,120 L302,116 L310,126 L306,138 L292,140 L284,130 Z"
+                data-name="구리" data-type="full" onmouseenter="showTooltip(event,'구리','전 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('구리')"/>
+              <text class="region-label" x="297" y="131" text-anchor="middle" font-size="9" font-weight="700" fill="white">구리</text>
+
+              <!-- 부천 -->
+              <path id="rgn-bucheon" class="region-path region-full"
+                d="M162,145 L178,140 L185,153 L180,168 L164,170 L156,158 Z"
+                data-name="부천" data-type="full" onmouseenter="showTooltip(event,'부천','전 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('부천')"/>
+              <text class="region-label" x="170" y="157" text-anchor="middle" font-size="9" font-weight="700" fill="white">부천</text>
+
+              <!-- 광명 -->
+              <path id="rgn-gwangmyung" class="region-path region-full"
+                d="M186,170 L198,168 L204,180 L198,192 L186,193 L180,182 Z"
+                data-name="광명" data-type="full" onmouseenter="showTooltip(event,'광명','전 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('광명')"/>
+              <text class="region-label" x="192" y="183" text-anchor="middle" font-size="8" font-weight="700" fill="white">광명</text>
+
+              <!-- 안양 -->
+              <path id="rgn-anyang" class="region-path region-full"
+                d="M200,192 L215,189 L222,202 L216,214 L200,214 L193,203 Z"
+                data-name="안양" data-type="full" onmouseenter="showTooltip(event,'안양','전 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('안양')"/>
+              <text class="region-label" x="207" y="204" text-anchor="middle" font-size="9" font-weight="700" fill="white">안양</text>
+
+              <!-- 하남 -->
+              <path id="rgn-hanam" class="region-path region-partial"
+                d="M288,162 L304,158 L314,170 L308,184 L292,186 L282,174 Z"
+                data-name="하남" data-type="partial" onmouseenter="showTooltip(event,'하남','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('하남')"/>
+              <text class="region-label" x="297" y="175" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3a20">하남</text>
+
+              <!-- 고양 -->
+              <path id="rgn-goyang" class="region-path region-partial"
+                d="M178,85 L198,76 L215,80 L218,96 L206,108 L188,110 L174,100 Z"
+                data-name="고양" data-type="partial" onmouseenter="showTooltip(event,'고양','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('고양')"/>
+              <text class="region-label" x="197" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3a20">고양</text>
+
+              <!-- 성남 -->
+              <path id="rgn-seongnam" class="region-path region-partial"
+                d="M272,186 L290,182 L298,196 L292,210 L276,212 L266,200 Z"
+                data-name="성남" data-type="partial" onmouseenter="showTooltip(event,'성남','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('성남')"/>
+              <text class="region-label" x="281" y="200" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3a20">성남</text>
+
+              <!-- 수원 -->
+              <path id="rgn-suwon" class="region-path region-partial"
+                d="M220,236 L242,230 L255,242 L252,258 L234,266 L218,258 L212,246 Z"
+                data-name="수원" data-type="partial" onmouseenter="showTooltip(event,'수원','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('수원')"/>
+              <text class="region-label" x="234" y="251" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3a20">수원</text>
+
+              <!-- 용인 -->
+              <path id="rgn-yongin" class="region-path region-partial"
+                d="M280,222 L304,218 L316,232 L312,248 L294,254 L276,246 Z"
+                data-name="용인" data-type="partial" onmouseenter="showTooltip(event,'용인','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('용인')"/>
+              <text class="region-label" x="297" y="238" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3a20">용인</text>
+
+              <!-- 인천 -->
+              <path id="rgn-incheon" class="region-path region-partial"
+                d="M110,148 L140,136 L155,146 L156,168 L144,180 L118,180 L104,164 Z"
+                data-name="인천" data-type="partial" onmouseenter="showTooltip(event,'인천','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('인천')"/>
+              <text class="region-label" x="130" y="162" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3a20">인천</text>
+
+              <!-- 시흥 -->
+              <path id="rgn-siheung" class="region-path region-partial"
+                d="M148,196 L168,192 L174,208 L166,222 L146,222 L138,208 Z"
+                data-name="시흥" data-type="partial" onmouseenter="showTooltip(event,'시흥','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('시흥')"/>
+              <text class="region-label" x="156" y="210" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3a20">시흥</text>
+
+              <!-- 안산 -->
+              <path id="rgn-ansan" class="region-path region-partial"
+                d="M136,228 L158,224 L164,240 L156,254 L134,254 L124,242 Z"
+                data-name="안산" data-type="partial" onmouseenter="showTooltip(event,'안산','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('안산')"/>
+              <text class="region-label" x="144" y="241" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3a20">안산</text>
+
+              <!-- 군포 -->
+              <path id="rgn-gunpo" class="region-path region-partial"
+                d="M196,218 L210,216 L216,228 L210,238 L196,238 L189,228 Z"
+                data-name="군포" data-type="partial" onmouseenter="showTooltip(event,'군포','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('군포')"/>
+              <text class="region-label" x="202" y="229" text-anchor="middle" font-size="8" font-weight="700" fill="#7c3a20">군포</text>
+
+              <!-- 파주 -->
+              <path id="rgn-paju" class="region-path region-partial"
+                d="M142,52 L166,44 L180,50 L178,68 L162,76 L142,72 L132,62 Z"
+                data-name="파주" data-type="partial" onmouseenter="showTooltip(event,'파주','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('파주')"/>
+              <text class="region-label" x="157" y="63" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3a20">파주</text>
+
+              <!-- 양주 -->
+              <path id="rgn-yangju" class="region-path region-partial"
+                d="M240,58 L260,50 L275,56 L276,72 L262,80 L244,76 L236,66 Z"
+                data-name="양주" data-type="partial" onmouseenter="showTooltip(event,'양주','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('양주')"/>
+              <text class="region-label" x="257" y="67" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3a20">양주</text>
+
+              <!-- 남양주 -->
+              <path id="rgn-namyangju" class="region-path region-partial"
+                d="M296,80 L320,72 L336,80 L336,100 L316,108 L298,100 Z"
+                data-name="남양주" data-type="partial" onmouseenter="showTooltip(event,'남양주','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('남양주')"/>
+              <text class="region-label" x="316" y="93" text-anchor="middle" font-size="8" font-weight="700" fill="#7c3a20">남양주</text>
+
+              <!-- 김포 -->
+              <path id="rgn-gimpo" class="region-path region-partial"
+                d="M110,106 L138,98 L148,110 L144,128 L120,134 L104,122 Z"
+                data-name="김포" data-type="partial" onmouseenter="showTooltip(event,'김포','일부 지역 가능')" onmouseleave="hideTooltip()" onclick="searchRegion('김포')"/>
+              <text class="region-label" x="126" y="118" text-anchor="middle" font-size="9" font-weight="700" fill="#7c3a20">김포</text>
+            </svg>
+          </div>
+          <div class="map-legend">
+            <div class="legend-item"><div class="legend-dot legend-full"></div>전 지역 가능</div>
+            <div class="legend-item"><div class="legend-dot legend-partial"></div>일부 가능</div>
+            <div class="legend-item"><div class="legend-dot legend-none"></div>미서비스</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /page-map -->
+
+<!-- ====== PAGE: 수거 추적 ====== -->
+<div class="page" id="page-track">
+  <div class="wrap tracker-page">
+    <div style="margin-bottom:28px">
+      <div class="section-eyebrow">개선된 기능 ②</div>
+      <h2 style="font-size:32px;font-weight:900;letter-spacing:-1px;margin-top:8px">실시간 수거 추적</h2>
+      <p style="font-size:15px;color:var(--gray-500);margin-top:8px">수거원의 이동 경로를 실시간으로 확인하고, 인증 사진으로 투명하게 관리합니다</p>
+    </div>
+    <div class="tracker-layout">
+      <!-- 지도 -->
+      <div>
+        <div class="track-map">
+          <!-- 도로 -->
+          <div class="road road-h" style="top:100px;opacity:.5"></div>
+          <div class="road road-h" style="top:200px;opacity:.45"></div>
+          <div class="road road-h" style="top:300px;opacity:.4"></div>
+          <div class="road road-v" style="left:120px;opacity:.45"></div>
+          <div class="road road-v" style="left:300px;opacity:.45"></div>
+          <div class="road road-v" style="left:500px;opacity:.35"></div>
+          <!-- 사선 도로 -->
+          <div class="road" style="top:160px;left:120px;width:200px;height:5px;transform:rotate(-18deg);transform-origin:left center;opacity:.4"></div>
+
+          <!-- 경로 SVG -->
+          <svg class="route-svg" viewBox="0 0 760 460" xmlns="http://www.w3.org/2000/svg">
+            <!-- 완료 경로 -->
+            <polyline class="route-done" points="80,360 120,200 300,200"/>
+            <!-- 남은 경로 -->
+            <polyline class="route-todo" points="300,200 480,200 480,100 600,100"/>
+            <!-- 트럭 펄스 -->
+            <circle cx="300" cy="200" r="22" fill="rgba(0,0,0,.08)"/>
+            <circle cx="300" cy="200" r="12" fill="rgba(0,0,0,.05)"/>
+          </svg>
+
+          <!-- 마커: 우리집 -->
+          <div class="mk" style="left:80px;top:320px">
+            <div class="mk-pin mk-home"><div class="mk-inner">🏠</div></div>
+            <div class="mk-label">우리집</div>
+          </div>
+
+          <!-- 마커: 트럭 -->
+          <div class="mk" style="left:300px;top:158px" id="truck-marker">
+            <div class="mk-pin mk-truck"><div class="mk-inner">🚛</div></div>
+            <div class="mk-label" style="background:#111;color:#fff">이동 중</div>
+          </div>
+
+          <!-- 마커: 선별장 -->
+          <div class="mk" style="left:600px;top:60px">
+            <div class="mk-pin mk-dest"><div class="mk-inner">♻️</div></div>
+            <div class="mk-label">내일순환</div>
+          </div>
+
+          <!-- ETA -->
+          <div class="eta-card">
+            <div class="eta-label">선별장 도착까지</div>
+            <div class="eta-time" id="eta-time">12분</div>
+            <div class="eta-sub" id="eta-sub">약 3.2km 남음</div>
+          </div>
+
+          <!-- LIVE 뱃지 -->
+          <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+        </div>
+
+        <!-- 진행 단계 -->
+        <div class="step-bar" style="margin-top:20px">
+          <div class="step-bar-title">수거 진행 현황</div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-circle s-done">✓</div>
+              <div class="step-label done">수거<br>신청</div>
+            </div>
+            <div class="step-connector sc-done" style="left:calc(10% + 16px)"></div>
+            <div class="step">
+              <div class="step-circle s-done">✓</div>
+              <div class="step-label done">출발</div>
+            </div>
+            <div class="step-connector sc-done" style="left:calc(30% + 16px)"></div>
+            <div class="step">
+              <div class="step-circle s-done">✓</div>
+              <div class="step-label done">수거<br>완료</div>
+            </div>
+            <div class="step-connector sc-done" style="left:calc(50% + 16px)"></div>
+            <div class="step">
+              <div class="step-circle s-active">→</div>
+              <div class="step-label active-label">선별장<br>이동</div>
+            </div>
+            <div class="step-connector sc-wait" style="left:calc(70% + 16px)"></div>
+            <div class="step">
+              <div class="step-circle s-wait">5</div>
+              <div class="step-label">처리<br>완료</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측 패널 -->
+      <div>
+        <!-- 수거원 -->
+        <div class="collector-card">
+          <div class="collector-avatar">👷</div>
+          <div class="collector-info">
+            <div class="collector-name">김민준 수거원</div>
+            <div class="collector-meta">오늘 수거 14건 완료</div>
+          </div>
+          <div class="collector-rating">★ 4.9</div>
+          <button class="call-btn" onclick="showToast('📞 수거원에게 연결 중...')">📞</button>
+        </div>
+
+        <!-- 수거 정보 -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="info-card-title">오늘 수거 정보</div>
+            <div class="badge badge-green">수거 완료 ✓</div>
+          </div>
+          <div class="info-rows">
+            <div class="info-row"><span class="ir-label">수거 시각</span><span class="ir-value">오전 9:23 ✓</span></div>
+            <div class="info-row"><span class="ir-label">수거 장소</span><span class="ir-value">현관문 앞 (401호)</span></div>
+            <div class="info-row"><span class="ir-label">수거량</span><span class="ir-value">봉투 2개 (약 4kg)</span></div>
+            <div class="info-row"><span class="ir-label">선별장 도착 예정</span><span class="ir-value ir-brand">오전 9:53</span></div>
+          </div>
+        </div>
+
+        <!-- 인증 사진 -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <div class="info-card-title">수거 인증 사진</div>
+            <div class="badge badge-brand">2/4 등록</div>
+          </div>
+          <div class="photo-grid">
+            <div class="photo-card taken" onclick="openPhotoModal('before')">
+              <div class="photo-icon" style="font-size:44px">🗑️</div>
+              <div class="photo-tag">수거 전 09:22</div>
+              <div class="photo-check">✓</div>
+            </div>
+            <div class="photo-card taken" onclick="openPhotoModal('after')">
+              <div class="photo-icon" style="font-size:44px">✨</div>
+              <div class="photo-tag">수거 후 09:23</div>
+              <div class="photo-check">✓</div>
+            </div>
+            <div class="photo-card">
+              <div class="photo-icon">⏳</div>
+              <div class="photo-label">선별장 도착 후<br>자동 등록</div>
+            </div>
+            <div class="photo-card">
+              <div class="photo-icon">♻️</div>
+              <div class="photo-label">처리 완료 시<br>자동 등록</div>
+            </div>
+          </div>
+          <div class="action-row">
+            <button class="action-btn action-outline" onclick="openReportModal()">🚨 문제 신고</button>
+            <button class="action-btn action-solid" onclick="showToast('💬 1:1 문의가 접수되었습니다')">💬 1:1 문의</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /page-track -->
+
+<!-- ====== FOOTER ====== -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">
+        <div class="footer-logo-circle">♻️</div>
+        <span class="footer-logo-text">오늘수거</span>
+      </div>
+      <div class="footer-info" style="margin-top:12px">
+        주식회사 어글리랩 · 대표자 서호성<br>
+        사업자등록번호 524-86-02323<br>
+        인천광역시 서구 정서진로 410, 2층
+      </div>
+    </div>
+    <div class="footer-note">
+      이 페이지는 UX 개선 제안을 위한<br>프로토타입입니다.<br>
+      <span style="color:var(--brand);font-weight:700">실제 서비스가 아닙니다.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ====== MODALS ====== -->
+<!-- 수요 요청 모달 -->
+<div class="modal-overlay" id="modal-demand">
+  <div class="modal">
+    <div id="demand-form-view">
+      <div class="modal-header">
+        <div class="modal-title">서비스 지역 요청</div>
+        <button class="modal-close" onclick="closeModal('modal-demand')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:16px">아직 서비스되지 않는 지역에 살고 계신가요? 요청이 많을수록 <strong>우선적으로 서비스가 확장</strong>됩니다.</p>
+        <div class="form-group">
+          <label class="form-label">요청 지역 (자동 입력)</label>
+          <input class="search-input" id="demand-region" style="width:100%" readonly value="">
+        </div>
+        <div class="form-group">
+          <label class="form-label">주간 쓰레기 배출량</label>
+          <select class="form-select" id="demand-volume">
+            <option>1~2봉투 (일반 가정)</option>
+            <option>3~5봉투</option>
+            <option>6봉투 이상</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">하고 싶은 말 (선택)</label>
+          <textarea class="form-textarea" placeholder="왜 이 서비스가 필요한지 알려주세요..."></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-gray" onclick="closeModal('modal-demand')">취소</button>
+        <button class="modal-btn modal-btn-brand" onclick="submitDemand()">요청 제출하기 📣</button>
+      </div>
+    </div>
+    <div id="demand-success-view" style="display:none">
+      <div class="modal-success">
+        <div class="modal-success-icon">📣</div>
+        <div class="modal-success-title">요청이 접수되었어요!</div>
+        <div class="modal-success-desc">오늘수거 팀이 수요를 확인하고<br>빠르게 서비스 지역을 확장하겠습니다.</div>
+        <div class="modal-success-count">현재 이 지역 요청 수: <span id="demand-success-count"></span>명</div>
+      </div>
+      <button class="modal-btn modal-btn-brand" style="width:100%;margin-top:16px" onclick="closeModal('modal-demand')">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 문제 신고 모달 -->
+<div class="modal-overlay" id="modal-report">
+  <div class="modal">
+    <div id="report-form-view">
+      <div class="modal-header">
+        <div class="modal-title">🚨 문제 신고</div>
+        <button class="modal-close" onclick="closeModal('modal-report')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">문제 유형</label>
+          <select class="form-select" id="report-type">
+            <option>수거를 하지 않았어요</option>
+            <option>지정 장소가 아닌 곳에 버렸어요</option>
+            <option>수거물 일부가 누락됐어요</option>
+            <option>수거원 태도 문제</option>
+            <option>기타</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">상세 내용</label>
+          <textarea class="form-textarea" placeholder="구체적인 상황을 설명해주세요..."></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-gray" onclick="closeModal('modal-report')">취소</button>
+        <button class="modal-btn modal-btn-brand" onclick="submitReport()">신고 접수</button>
+      </div>
+    </div>
+    <div id="report-success-view" style="display:none">
+      <div class="modal-success">
+        <div class="modal-success-icon">✅</div>
+        <div class="modal-success-title">신고가 접수되었습니다</div>
+        <div class="modal-success-desc">담당팀에서 24시간 내에<br>확인 후 연락드리겠습니다.</div>
+      </div>
+      <button class="modal-btn modal-btn-brand" style="width:100%;margin-top:16px" onclick="closeModal('modal-report')">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 사진 모달 -->
+<div class="modal-overlay" id="modal-photo">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title" id="photo-modal-title">수거 전 인증 사진</div>
+      <button class="modal-close" onclick="closeModal('modal-photo')">✕</button>
+    </div>
+    <div style="background:#1a1a2e;border-radius:16px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:80px" id="photo-modal-icon">🗑️</div>
+    <div style="margin-top:14px;padding:12px;background:var(--gray-50);border-radius:12px">
+      <div style="font-size:13px;color:var(--gray-500);line-height:1.7">
+        <strong style="color:var(--gray-700)">촬영 시각</strong>: <span id="photo-modal-time">오전 09:22</span><br>
+        <strong style="color:var(--gray-700)">GPS 위치</strong>: 서울시 강남구 역삼동 123-4<br>
+        <strong style="color:var(--gray-700)">수거원</strong>: 김민준
+      </div>
+    </div>
+    <button class="modal-btn modal-btn-gray" style="width:100%;margin-top:14px" onclick="closeModal('modal-photo')">닫기</button>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== 데이터 ======
+const regionData = {
+  full: [
+    {name:'서울시',type:'full',districts:[{name:'서울 전 지역',dongs:'25개 자치구 전체'}]},
+    {name:'부천시',type:'full',districts:[{name:'부천시 전 지역',dongs:'36개 동 전체'}]},
+    {name:'안양시',type:'full',districts:[{name:'안양시 전 지역',dongs:'동안구·만안구 전체'}]},
+    {name:'의정부시',type:'full',districts:[{name:'의정부시 전 지역',dongs:'전 지역'}]},
+    {name:'구리시',type:'full',districts:[{name:'구리시 전 지역',dongs:'전 지역'}]},
+    {name:'광명시',type:'full',districts:[{name:'광명시',dongs:'하안동, 소하동, 일직동, 철산동, 광명동'}]},
+  ],
+  partial: [
+    {name:'고양시',type:'partial',districts:[
+      {name:'덕양구',dongs:'화정동, 행신동, 원흥동, 도내동, 삼송동, 향동동, 동산동, 토당동, 성사동, 덕은동, 주교동'},
+      {name:'일산동구',dongs:'장항동, 백석동, 식사동, 중산동, 정발산동, 풍동, 마두동'},
+      {name:'일산서구',dongs:'대화동, 일산동, 탄현동, 덕이동, 주엽동, 가좌동'},
+    ]},
+    {name:'성남시',type:'partial',districts:[
+      {name:'분당구',dongs:'정자동, 야탑동, 백현동, 수내동, 구미동, 서현동, 삼평동, 분당동, 금곡동, 이매동, 양지동'},
+      {name:'수정구',dongs:'태평동, 신흥동, 창곡동, 복정동, 수진동, 단대동, 심곡동'},
+      {name:'중원구',dongs:'성남동, 금광동, 상대원동, 은행동, 중앙동, 하대원동, 여수동, 도촌동, 갈현동'},
+    ]},
+    {name:'수원시',type:'partial',districts:[
+      {name:'권선구',dongs:'세류동, 평동, 고색동, 오목천동, 평리동, 서둔동, 탑동, 구운동, 금곡동, 호매실동, 권선동, 곡반정동, 대황교동'},
+      {name:'영통구',dongs:'매탄동, 원천동, 영통동, 신동, 망포동, 이의동'},
+      {name:'장안구',dongs:'파장동, 율전동, 천천동, 정자동, 영화동, 송죽동, 조원동, 연무동, 상광교동'},
+      {name:'팔달구',dongs:'구천동, 남수동, 남창동, 매향동, 북수동, 신풍동, 영동, 장안동, 중동, 매교동, 화서동, 지동, 우만동, 인계동 외'},
+    ]},
+    {name:'인천시',type:'partial',districts:[
+      {name:'계양구',dongs:'작전동, 계산동, 효성동, 병방동, 임학동, 동양동, 박촌동, 귤현동, 장기동 외'},
+      {name:'남동구',dongs:'간석동, 만수동, 서창동, 도림동, 고잔동, 구월동, 논현동, 남촌동 외'},
+      {name:'미추홀구',dongs:'관교동, 주안동, 용현동, 도화동, 학익동, 문학동, 숭의동'},
+      {name:'부평구',dongs:'청천동, 삼산동, 십정동, 산곡동, 부평동, 부개동, 갈산동 외'},
+      {name:'서구',dongs:'원당동, 청라동, 가좌동, 석남동, 가정동, 경서동, 심곡동, 신현동 외 20개 동'},
+      {name:'연수구',dongs:'송도동, 선학동, 청학동, 동춘동, 옥련동'},
+    ]},
+    {name:'시흥시',type:'partial',districts:[{name:'시흥시 전체',dongs:'대야동, 신천동, 방산동, 포동, 은행동, 매화동, 군자동, 월곶동, 정왕동, 배곧동 외 29개 동'}]},
+    {name:'안산시',type:'partial',districts:[
+      {name:'단원구',dongs:'고잔동, 와동, 신길동, 성곡동, 원시동, 목내동, 초지동, 원곡동, 선부동'},
+      {name:'상록구',dongs:'일동, 이동, 사동, 본오동, 부곡동, 성포동, 월피동'},
+    ]},
+    {name:'용인시',type:'partial',districts:[
+      {name:'기흥구',dongs:'신갈동, 구갈동, 상갈동, 하갈동, 보라동, 공세동, 영덕동, 마북동, 동백동, 중동, 보정동 외'},
+      {name:'수지구',dongs:'풍덕천동, 죽전동, 동천동, 신봉동, 성복동, 상현동'},
+    ]},
+    {name:'군포시',type:'partial',districts:[{name:'군포시',dongs:'당정동, 당동, 산본동, 금정동'}]},
+    {name:'김포시',type:'partial',districts:[{name:'김포시',dongs:'북변동, 걸포동, 운양동, 장기동, 감정동, 사우동, 풍무동, 마산동, 구래동, 고촌읍, 양촌읍'}]},
+    {name:'남양주시',type:'partial',districts:[{name:'남양주시',dongs:'별내동, 다산동, 퇴계원읍'}]},
+    {name:'파주시',type:'partial',districts:[{name:'파주시',dongs:'동패동, 야당동, 와동동, 목동동, 금촌동, 다율동, 아동동, 문발동, 상지석동, 야동동'}]},
+    {name:'양주시',type:'partial',districts:[{name:'양주시',dongs:'옥정동, 덕계동, 덕정동, 고암동, 삼숭동, 광사동, 회정동, 고읍동, 만송동'}]},
+    {name:'하남시',type:'partial',districts:[{name:'하남시',dongs:'선동, 망월동, 풍산동, 덕풍동'}]},
+  ]
+};
+
+const allDongs = {};
+regionData.full.forEach(c=>{
+  c.districts.forEach(d=>{
+    d.dongs.split(/[,，、]/).forEach(g=>{
+      const k=g.trim().replace(/\s+/g,'');
+      if(k) allDongs[k]={city:c.name,district:d.name,type:'full'};
+    });
+  });
+  allDongs[c.name.replace('시','')]={city:c.name,district:'전 지역',type:'full'};
+  allDongs[c.name]={city:c.name,district:'전 지역',type:'full'};
+});
+regionData.partial.forEach(c=>{
+  c.districts.forEach(d=>{
+    d.dongs.split(/[,，、]/).forEach(g=>{
+      const k=g.trim().replace(/\s+/g,'');
+      if(k) allDongs[k]={city:c.name,district:d.name,type:'partial'};
+    });
+  });
+  allDongs[c.name.replace('시','')]={city:c.name,district:'일부',type:'partial'};
+  allDongs[c.name]={city:c.name,district:'일부',type:'partial'};
+});
+
+// ====== 네비게이션 ======
+function navigate(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('nl-'+page)?.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ====== 검색 ======
+let currentSearchCity = '';
+let demandNum = 1847;
+
+function liveSearch(val){
+  if(val.length >= 2) doSearch(val);
+}
+
+function doSearch(q){
+  const query = (q||document.getElementById('mapSearch').value).trim().replace(/\s+/g,'');
+  if(!query) return;
+  const box = document.getElementById('result-box');
+  const nearby = document.getElementById('nearby-section');
+  const demandBox = document.getElementById('demand-box');
+
+  // 지도 하이라이트 리셋
+  document.querySelectorAll('.region-path').forEach(p=>{
+    p.classList.remove('region-highlight');
+  });
+
+  // 검색 매칭
+  let found = null;
+  for(const [key,val] of Object.entries(allDongs)){
+    if(key.includes(query)||query.includes(key.replace('동','').replace('구',''))){
+      found = {key, ...val}; break;
+    }
+  }
+
+  if(!found){
+    // 미서비스
+    box.className='result-box result-no show';
+    box.innerHTML=`<div class="result-head">
+      <div class="result-icon result-icon-no">❌</div>
+      <div><div class="result-name">${query}</div>
+      <div class="result-status result-status-no">검색 결과가 없거나 미서비스 지역입니다</div></div></div>`;
+    nearby.innerHTML=`<div class="nearby-title">💡 인근 서비스 가능 지역</div>
+      <div class="nearby-chips">
+        <div class="chip chip-brand" onclick="searchRegion('서울')">📍 서울시</div>
+        <div class="chip chip-brand" onclick="searchRegion('성남')">📍 성남시</div>
+        <div class="chip chip-brand" onclick="searchRegion('안양')">📍 안양시</div>
+      </div>`;
+    demandBox.style.display='flex';
+    document.getElementById('demand-region').value = query;
+  } else if(found.type==='full'){
+    box.className='result-box result-ok show';
+    box.innerHTML=`<div class="result-head">
+      <div class="result-icon result-icon-ok">✓</div>
+      <div><div class="result-name">${found.city} · ${found.key}</div>
+      <div class="result-status result-status-ok">전 지역 서비스 가능합니다 🎉</div></div></div>
+      <div style="margin-top:8px;font-size:12px;color:var(--gray-600)">밤 10시 전 신청 시 다음날 오전 6시 이전 수거</div>`;
+    nearby.innerHTML='';
+    demandBox.style.display='none';
+    highlightRegion(found.city);
+  } else {
+    box.className='result-box result-partial show';
+    box.innerHTML=`<div class="result-head">
+      <div class="result-icon result-icon-partial">△</div>
+      <div><div class="result-name">${found.city} · ${found.key}</div>
+      <div class="result-status result-status-partial">일부 지역 서비스 가능합니다</div></div></div>
+      <div style="margin-top:8px;font-size:12px;color:var(--gray-600)">${found.district} 내 일부 동에서 서비스 중</div>`;
+    nearby.innerHTML='';
+    demandBox.style.display='none';
+    highlightRegion(found.city);
+  }
+  currentSearchCity = found ? found.city : query;
+}
+
+function highlightRegion(cityName){
+  const nameMap = {
+    '서울시':'rgn-seoul','서울':'rgn-seoul',
+    '부천시':'rgn-bucheon','부천':'rgn-bucheon',
+    '안양시':'rgn-anyang','안양':'rgn-anyang',
+    '의정부시':'rgn-uijb','의정부':'rgn-uijb',
+    '구리시':'rgn-guri','구리':'rgn-guri',
+    '광명시':'rgn-gwangmyung','광명':'rgn-gwangmyung',
+    '고양시':'rgn-goyang','고양':'rgn-goyang',
+    '성남시':'rgn-seongnam','성남':'rgn-seongnam',
+    '수원시':'rgn-suwon','수원':'rgn-suwon',
+    '용인시':'rgn-yongin','용인':'rgn-yongin',
+    '인천시':'rgn-incheon','인천':'rgn-incheon',
+    '시흥시':'rgn-siheung','시흥':'rgn-siheung',
+    '안산시':'rgn-ansan','안산':'rgn-ansan',
+    '군포시':'rgn-gunpo','군포':'rgn-gunpo',
+    '파주시':'rgn-paju','파주':'rgn-paju',
+    '양주시':'rgn-yangju','양주':'rgn-yangju',
+    '남양주시':'rgn-namyangju','남양주':'rgn-namyangju',
+    '김포시':'rgn-gimpo','김포':'rgn-gimpo',
+    '하남시':'rgn-hanam','하남':'rgn-hanam',
+  };
+  const id = nameMap[cityName]||nameMap[cityName.replace('시','')];
+  if(id){
+    const el=document.getElementById(id);
+    if(el){el.classList.add('region-highlight');setTimeout(()=>el.classList.remove('region-highlight'),2500);}
+  }
+}
+
+function searchRegion(name){
+  document.getElementById('mapSearch').value = name;
+  doSearch(name);
+}
+
+// ====== 지도 툴팁 ======
+function showTooltip(e,name,type){
+  const t=document.getElementById('map-tooltip');
+  t.textContent=`${name} · ${type}`;
+  t.style.left=e.offsetX+10+'px';
+  t.style.top=e.offsetY-10+'px';
+  t.classList.add('show');
+}
+function hideTooltip(){document.getElementById('map-tooltip').classList.remove('show')}
+
+// ====== 필터 ======
+function filterRegion(type,btn){
+  document.querySelectorAll('.region-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAccordion(type);
+}
+
+function renderAccordion(filter='all'){
+  const acc = document.getElementById('city-accordion');
+  let html = '';
+  const cities = [
+    ...(filter!=='partial'?regionData.full:[]),
+    ...(filter!=='full'?regionData.partial:[]),
+  ];
+  cities.forEach((city,i)=>{
+    html+=`<div class="city-item ${i===0?'open':''}" onclick="toggleCity(this)">
+      <div class="city-header">
+        <span class="city-name">${city.name}</span>
+        <span>
+          <span class="city-badge ${city.type==='full'?'city-full':'city-partial'}">${city.type==='full'?'전 지역':'일부'}</span>
+          <span class="city-toggle">⌃</span>
+        </span>
+      </div>
+      <div class="city-body">
+        <div class="city-content">
+          ${city.districts.map(d=>`<div class="district-row"><div class="district-name">${d.name}</div><div class="dong-list">${d.dongs}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  });
+  acc.innerHTML = html;
+}
+renderAccordion();
+
+function toggleCity(el){el.classList.toggle('open')}
+
+// ====== 모달 ======
+function openDemandModal(){document.getElementById('modal-demand').classList.add('show')}
+function openReportModal(){document.getElementById('modal-report').classList.add('show')}
+function openPhotoModal(type){
+  const t=document.getElementById('photo-modal-title');
+  const ic=document.getElementById('photo-modal-icon');
+  const ti=document.getElementById('photo-modal-time');
+  if(type==='before'){t.textContent='수거 전 인증 사진';ic.textContent='🗑️';ti.textContent='오전 09:22';}
+  else{t.textContent='수거 후 인증 사진';ic.textContent='✨';ti.textContent='오전 09:23';}
+  document.getElementById('modal-photo').classList.add('show');
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('show');
+  // 폼 리셋
+  document.getElementById('demand-form-view') && (document.getElementById('demand-form-view').style.display='block');
+  document.getElementById('demand-success-view') && (document.getElementById('demand-success-view').style.display='none');
+  document.getElementById('report-form-view') && (document.getElementById('report-form-view').style.display='block');
+  document.getElementById('report-success-view') && (document.getElementById('report-success-view').style.display='none');
+}
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id)})
+});
+
+function submitDemand(){
+  demandNum++;
+  document.getElementById('demand-count').textContent=demandNum.toLocaleString();
+  document.getElementById('demand-success-count').textContent=demandNum.toLocaleString();
+  document.getElementById('demand-btn').textContent='요청 완료 ✓';
+  document.getElementById('demand-btn').style.background='var(--green)';
+  document.getElementById('demand-btn').disabled=true;
+  document.getElementById('demand-form-view').style.display='none';
+  document.getElementById('demand-success-view').style.display='block';
+}
+
+function submitReport(){
+  document.getElementById('report-form-view').style.display='none';
+  document.getElementById('report-success-view').style.display='block';
+}
+
+// ====== 토스트 ======
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ====== ETA 카운트다운 ======
+let etaMin=12;
+setInterval(()=>{
+  if(etaMin>1){etaMin--;document.getElementById('eta-time').textContent=etaMin+'분';}
+},18000);
+
+// 키보드 Enter
+document.getElementById('mapSearch').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+</script>
+</body>
+</html>
